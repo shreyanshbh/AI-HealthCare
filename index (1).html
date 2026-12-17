@@ -564,6 +564,10 @@
     function renderReviewLog() {
       const logs = JSON.parse(localStorage.getItem('reviewLogs') || '[]');
       const tbody = document.getElementById('review-log-body');
+      if (logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:0.75rem;">No reviews logged yet. Run a prediction in Stage 5, then click "Accept Model Prediction" or "Override" here.</td></tr>';
+        return;
+      }
       tbody.innerHTML = logs.slice().reverse().map(log => `
         <tr>
           <td>${new Date(log.timestamp).toLocaleString()}</td>
@@ -625,7 +629,10 @@
       // Simple text-based chart
       const days = Object.keys(overrideRate).sort().slice(-14);
       const chartDiv = document.getElementById('override-chart');
-      chartDiv.innerHTML = days.map(day => {
+      if (days.length === 0) {
+        chartDiv.innerHTML = '<p style="color:var(--muted);font-size:0.85rem;">No override data yet. Log a review in Stage 6 (Accept or Override) and it will appear here.</p>';
+      } else {
+        chartDiv.innerHTML = days.map(day => {
         const d = overrideRate[day];
         const rate = d.total > 0 ? (d.overrides / d.total * 100).toFixed(1) : 0;
         return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
@@ -637,6 +644,7 @@
           <span style="width:50px;font-size:0.8rem;text-align:right;">${rate}%</span>
         </div>`;
       }).join('');
+      }
     }
 
     // ============================================
@@ -715,7 +723,14 @@
       ctx.fill();
     }
 
+    // Run earlier pipeline steps if the user skipped them (e.g. jumps straight to Predict)
+    function ensureModelReady() {
+      if (!processedData) initStage2();
+      if (!model) initStage3();
+    }
+
     function initStage5() {
+      ensureModelReady();
       // Create input form
       const formDiv = document.getElementById('predict-form');
       formDiv.innerHTML = FEATURES.map(f => `
@@ -752,7 +767,7 @@
 
       // Contribution bars
       const barsDiv = document.getElementById('contrib-bars');
-      const sortedFeatures = FEATURES.sort((a, b) => result.contributions.normalized[b] - result.contributions.normalized[a]);
+      const sortedFeatures = [...FEATURES].sort((a, b) => result.contributions.normalized[b] - result.contributions.normalized[a]);
       barsDiv.innerHTML = sortedFeatures.map(f => `
         <div class="contrib-bar">
           <span>${f}: ${result.contributions.normalized[f].toFixed(1)}%</span>
@@ -764,6 +779,7 @@
     }
 
     function initStage6() {
+      ensureModelReady();
       renderReviewLog();
     }
 
@@ -779,6 +795,7 @@
     }
 
     function initStage7() {
+      ensureModelReady();
       renderLimits();
     }
 
