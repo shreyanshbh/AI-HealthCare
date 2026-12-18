@@ -685,16 +685,12 @@
       ctx.lineTo(width - 30, height - 30);
       ctx.stroke();
 
-      // Train model with live loss curve
+      // Train model, then draw the loss curve
       model = trainLogisticRegression(processedData.train, {
         learningRate: 0.1,
-        epochs: 500,
-        onEpoch: (epoch, loss) => {
-          if (epoch % 10 === 0) {
-            drawLossPoint(ctx, width, height, epoch, loss, 500);
-          }
-        }
+        epochs: 500
       });
+      drawLossCurve(ctx, width, height, model.lossHistory);
 
       // Final evaluation
       const evalResult = evaluateModel(model.weights, model.bias, processedData.test);
@@ -714,13 +710,29 @@
       `;
     }
 
-    function drawLossPoint(ctx, width, height, epoch, loss, maxEpochs) {
-      const x = 50 + (epoch / maxEpochs) * (width - 80);
-      const y = height - 30 - Math.min(loss * 50, height - 60); // Scale loss for visualization
-      ctx.fillStyle = 'var(--teal)';
+    function drawLossCurve(ctx, width, height, lossHistory) {
+      const x0 = 50, x1 = width - 30, y1 = height - 30, y0 = 30;
+      const n = lossHistory.length;
+      // Normalize to the curve's own min/max so the downward trend fills the plot height
+      const vals = lossHistory.filter((_, i) => i % 10 === 0);
+      const lo = Math.min(...vals), hi = Math.max(...vals);
+      const range = hi - lo || 1;
+      ctx.strokeStyle = '#117c80';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(x, y, 2, 0, Math.PI * 2);
-      ctx.fill();
+      vals.forEach((loss, idx) => {
+        const epoch = idx * 10;
+        const x = x0 + (epoch / n) * (x1 - x0);
+        const y = y1 - ((loss - lo) / range) * (y1 - y0);
+        idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      // Highlight the start and end of the curve
+      ctx.fillStyle = '#117c80';
+      ctx.beginPath(); ctx.arc(x0, y1, 3, 0, Math.PI * 2); ctx.fill();
+      const ex = x0 + (1) * (x1 - x0);
+      const ey = y1 - ((vals[vals.length - 1] - lo) / range) * (y1 - y0);
+      ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill();
     }
 
     // Run earlier pipeline steps if the user skipped them (e.g. jumps straight to Predict)
