@@ -613,7 +613,7 @@
         const day = log.timestamp.split('T')[0];
         if (!overrideRate[day]) overrideRate[day] = { total: 0, overrides: 0 };
         overrideRate[day].total++;
-        if (log.humanDecision !== log.prediction) overrideRate[day].overrides++;
+        if (log.humanDecision === 'Override') overrideRate[day].overrides++;
       });
 
       document.getElementById('limits-content').innerHTML = `
